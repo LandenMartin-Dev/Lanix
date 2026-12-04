@@ -1,4 +1,5 @@
 #include "boot/console.h"
+#include "bin/console/effects.h"
 
 #define VGA_ADDRESS 0xB8000
 #define VGA_WIDTH   80
@@ -12,7 +13,6 @@ extern void kmain(void);
 static volatile unsigned short *const vga_buffer = (volatile unsigned short *)VGA_ADDRESS;
 static int cursor_x = 0;
 static int cursor_y = 0;
-static unsigned char current_color = VGA_COLOR_DEFAULT;
 
 static inline void outb(unsigned short port, unsigned char val) {
     __asm__ volatile ("outb %0, %1" : : "a"(val), "Nd"(port));
@@ -44,7 +44,7 @@ static void update_cursor(void) {
 }
 
 void clear_screen(void) {
-    unsigned short blank = vga_entry(' ', current_color);
+    unsigned short blank = vga_entry(' ', get_color());
     for (int i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++) {
         vga_buffer[i] = blank;
     }
@@ -64,7 +64,7 @@ static void scroll(void) {
         }
     }
 
-    unsigned short blank = vga_entry(' ', current_color);
+    unsigned short blank = vga_entry(' ', get_color());
     for (int x = 0; x < VGA_WIDTH; x++) {
         vga_buffer[(VGA_HEIGHT - 1) * VGA_WIDTH + x] = blank;
     }
@@ -91,10 +91,10 @@ void putchar(char c) {
             cursor_y--;
             cursor_x = VGA_WIDTH - 1;
         }
-        vga_buffer[cursor_y * VGA_WIDTH + cursor_x] = vga_entry(' ', current_color);
+        vga_buffer[cursor_y * VGA_WIDTH + cursor_x] = vga_entry(' ', get_color());
     } else {
         if (cursor_x >= 0 && cursor_x < VGA_WIDTH && cursor_y >= 0 && cursor_y < VGA_HEIGHT) {
-            vga_buffer[cursor_y * VGA_WIDTH + cursor_x] = vga_entry(c, current_color);
+            vga_buffer[cursor_y * VGA_WIDTH + cursor_x] = vga_entry(c, get_color());
         }
         cursor_x++;
         if (cursor_x >= VGA_WIDTH) {
@@ -111,13 +111,6 @@ void print(const char *str) {
     for (int i = 0; str[i] != '\0'; i++) {
         putchar(str[i]);
     }
-}
-
-void print_color(const char *str, unsigned char color) {
-    unsigned char prev = current_color;
-    current_color = color;
-    print(str);
-    current_color = prev;
 }
 
 char get_char(void) {
@@ -220,6 +213,7 @@ void read_line(char *buffer, int max_len) {
 }
 
 void boot_main(void) {
+    reset_color();
     clear_screen();
     enable_cursor();
     kmain();
