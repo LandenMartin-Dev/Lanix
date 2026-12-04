@@ -29,8 +29,13 @@ static unsigned short vga_entry(char c, unsigned char color) {
 }
 
 static void enable_cursor(void) {
+    /* Ensure full 16-scanline character height (0..15) */
+    outb(0x3D4, 0x09);
+    outb(0x3D5, (inb(0x3D5) & 0xE0) | 15);
+
+    /* Set underline cursor on scanlines 14..15 */
     outb(0x3D4, 0x0A);
-    outb(0x3D5, (inb(0x3D5) & 0xC0) | 13);
+    outb(0x3D5, (inb(0x3D5) & 0xC0) | 14);
     outb(0x3D4, 0x0B);
     outb(0x3D5, (inb(0x3D5) & 0xE0) | 15);
 }

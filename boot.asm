@@ -18,11 +18,6 @@ start:
     mov ax, 0x0003
     int 0x10
 
-    ; Disable blinking attribute so all 16 background colors are available
-    mov ax, 0x1003
-    xor bl, bl
-    int 0x10
-
     ; Reset boot disk controller
     xor ax, ax
     mov dl, [BOOT_DRIVE]
@@ -41,7 +36,6 @@ start:
     jc disk_error
 
     ; Read 18 sectors from Cylinder 0, Head 1, Sector 1 -> 0x3200..0x5600
-    ; (35 sectors total = 17,920 bytes, staying within 18 sectors/track)
     mov bx, KERNEL_OFFSET + (17 * 512)
     mov ah, 0x02
     mov al, 18

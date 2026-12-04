@@ -33,8 +33,8 @@ static void cmd_exit(void) {
 void kmain(void) {
     char input[512];
 
-    print("Welcome to Lanix (alpha v1.0pre-2)\n");
-    print("Type /help for a list of commands.\n\n");
+    print("Welcome to Lanix (alpha v1.0pre-3)\n");
+    print("Type help for a list of commands.\n\n");
 
     while (1) {
         print(">>> ");
@@ -42,15 +42,17 @@ void kmain(void) {
 
         if (input[0] == '\0') {
             continue;
-        } else if (str_eq(input, "/help")) {
+        } else if (str_eq(input, "help")) {
             cmd_help();
-        } else if (str_eq(input, "/cleans")) {
+        } else if (str_eq(input, "cleans")) {
             clear_screen();
-        } else if (str_eq(input, "/exit")) {
+        } else if (str_eq(input, "exit")) {
             cmd_exit();
         } else {
+            print_color("[EROR]", VGA_COLOR_LIGHT_RED);
+            print(" The command `");
             print(input);
-            print("\n\n");
+            print("` is not a command!\n\n");
         }
     }
 }
