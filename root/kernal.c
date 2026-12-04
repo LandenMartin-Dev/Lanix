@@ -1,57 +1,63 @@
 #include "boot/console.h"
 #include "bin/console/effects.h"
-#include "root/commands/help.h"
+#include "root/commands/basic.h"
+#include "root/commands/echo/run.h"
+#include "root/commands/help/run.h"
 
-static inline void outw(unsigned short port, unsigned short val) {
-    __asm__ volatile ("outw %0, %1" : : "a"(val), "Nd"(port));
+static char to_lower(char c) {
+    if (c >= 'A' && c <= 'Z') {
+        return (char)(c - 'A' + 'a');
+    }
+    return c;
 }
 
-static int str_eq(const char *a, const char *b) {
+static int cmd_match(const char *input, const char *cmd, const char **args_out) {
     int i = 0;
-    while (a[i] != '\0' && b[i] != '\0') {
-        if (a[i] != b[i]) {
+    while (cmd[i] != '\0') {
+        if (to_lower(input[i]) != to_lower(cmd[i])) {
             return 0;
         }
         i++;
     }
-    return a[i] == b[i];
-}
-
-static void cmd_exit(void) {
-    print_color("Shutting down Lanix...\n", VGA_COLOR_LIGHT_RED);
-
-    /* ACPI poweroff for QEMU / Bochs */
-    outw(0x604, 0x2000);
-    outw(0xB004, 0x2000);
-
-    /* Halt CPU if hardware ACPI shutdown is unavailable */
-    while (1) {
-        __asm__ volatile ("cli; hlt");
+    if (input[i] != '\0' && input[i] != ' ') {
+        return 0;
     }
+    if (args_out != 0) {
+        *args_out = &input[i];
+    }
+    return 1;
 }
 
 void kmain(void) {
     char input[512];
+    const char *args = 0;
 
-    print("Welcome to Lanix (alpha v1.0pre-3)\n");
-    print("Type help for a list of commands.\n\n");
+    print("Welcome to Lanix (alpha v1.0pre-4)\n");
+    print("Type `help` for help\n\n");
 
     while (1) {
         print(">>> ");
         read_line(input, sizeof(input));
 
-        if (input[0] == '\0') {
+        const char *trimmed = input;
+        while (*trimmed == ' ') {
+            trimmed++;
+        }
+
+        if (*trimmed == '\0') {
             continue;
-        } else if (str_eq(input, "help")) {
-            cmd_help();
-        } else if (str_eq(input, "cleans")) {
-            clear_screen();
-        } else if (str_eq(input, "exit")) {
-            cmd_exit();
+        } else if (cmd_match(trimmed, "help", &args)) {
+            help();
+        } else if (cmd_match(trimmed, "echo", &args)) {
+            echo(args);
+        } else if (cmd_match(trimmed, "cleans", &args)) {
+            cmd_cleans(args);
+        } else if (cmd_match(trimmed, "exit", &args)) {
+            cmd_exit(args);
         } else {
             print_color("[EROR]", VGA_COLOR_LIGHT_RED);
             print(" The command `");
-            print(input);
+            print(trimmed);
             print("` is not a command!\n\n");
         }
     }
