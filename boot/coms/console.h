@@ -1,5 +1,5 @@
-#ifndef BOOT_CONSOLE_H
-#define BOOT_CONSOLE_H
+#ifndef BOOT_COMS_CONSOLE_H
+#define BOOT_COMS_CONSOLE_H
 
 #include "bin/console/effects.h"
 

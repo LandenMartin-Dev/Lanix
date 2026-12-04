@@ -1,25 +1,5 @@
-#include "boot/console.h"
-#include "bin/console/effects.h"
-#include "root/commands/echo/run.h"
-
-static void print_error(const char *msg, const char *detail) {
-    print_color("[EROR]", VGA_COLOR_LIGHT_RED);
-    print(" ");
-    print(msg);
-    if (detail != 0) {
-        print(" `");
-        print(detail);
-        print("`");
-    }
-    print("\n\n");
-}
-
-static const char *skip_spaces(const char *s) {
-    while (*s == ' ') {
-        s++;
-    }
-    return s;
-}
+#include "root/commands/orc.h"
+#include "root/commands/echo/echo.h"
 
 static int has_backtick(const char *s) {
     for (int i = 0; s[i] != '\0'; i++) {
@@ -30,24 +10,15 @@ static int has_backtick(const char *s) {
     return 0;
 }
 
-static void extract_token(const char *s, char *out, int max_len) {
-    int i = 0;
-    while (s[i] != '\0' && s[i] != ' ' && i < max_len - 1) {
-        out[i] = s[i];
-        i++;
-    }
-    out[i] = '\0';
-}
-
-void echo(const char *args) {
+void echo_run(const char *args) {
     char output[512];
     char token[256];
 
-    const char *p = skip_spaces(args);
+    const char *p = cmd_skip_spaces(args);
 
     /* 1. No input provided: `echo` */
     if (*p == '\0') {
-        print_error("Input required", 0);
+        echo_error(ECODE_INPUT_REQUIRED, 0);
         return;
     }
 
@@ -55,8 +26,8 @@ void echo(const char *args) {
     if (*p != '`') {
         if (has_backtick(p)) {
             /* e.g. `echo Hello, `World!`` */
-            extract_token(p, token, sizeof(token));
-            print_error("Unknown arg", token);
+            cmd_extract_token(p, token, sizeof(token));
+            echo_error(ECODE_UNKNOWN_ARG, token);
         } else {
             /* e.g. `echo Hello, World!` */
             int len = 0;
@@ -68,12 +39,12 @@ void echo(const char *args) {
                 len--;
             }
             output[len] = '\0';
-            print_error("Undefined term", output);
+            echo_error(ECODE_UNDEFINED_TERM, output);
         }
         return;
     }
 
-    /* 3. Read string inside backticks on the same line */
+    /* 3. Read string inside backticks */
     p++;
     int out_len = 0;
     int closed = 0;
@@ -92,22 +63,22 @@ void echo(const char *args) {
 
     /* 4. Missing closing backtick: `echo `Hello, World!` */
     if (!closed) {
-        print_error("Unclosed backtick", 0);
+        echo_error(ECODE_UNCLOSED_BACKTICK, 0);
         return;
     }
 
     output[out_len] = '\0';
 
     /* 5. Extra arguments after the closing backtick */
-    p = skip_spaces(p);
+    p = cmd_skip_spaces(p);
     if (*p != '\0') {
         if (*p == '`') {
             /* e.g. `echo `Hello` `World`` */
-            print_error("Too many arguments", 0);
+            echo_error(ECODE_TOO_MANY_ARGS, 0);
         } else {
             /* e.g. `echo `Hello,` World!` */
-            extract_token(p, token, sizeof(token));
-            print_error("Unknown arg", token);
+            cmd_extract_token(p, token, sizeof(token));
+            echo_error(ECODE_UNKNOWN_ARG, token);
         }
         return;
     }

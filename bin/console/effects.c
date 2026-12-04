@@ -1,5 +1,5 @@
 #include "bin/console/effects.h"
-#include "boot/console.h"
+#include "boot/coms/console.h"
 
 static unsigned char active_color = VGA_COLOR_DEFAULT;
 
