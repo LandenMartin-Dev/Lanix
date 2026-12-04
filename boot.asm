@@ -16,10 +16,10 @@ start:
     mov ax, 0x0003
     int 0x10
 
-    ; Load kernel from sector 2 into memory at 0x1000
+    ; Load kernel from sector 2 into memory at 0x1000 (16 sectors = 8 KB)
     mov bx, KERNEL_OFFSET   ; Destination address (0x0000:0x1000)
     mov ah, 0x02            ; BIOS read sectors
-    mov al, 4               ; Number of sectors to read
+    mov al, 16              ; Number of sectors to read
     mov ch, 0x00            ; Cylinder 0
     mov cl, 0x02            ; Sector 2 (sector 1 is this bootloader)
     mov dh, 0x00            ; Head 0

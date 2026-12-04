@@ -18,7 +18,7 @@ nasm -f bin "$BOOT_SRC" -o "$BOOT_BIN"
 nasm -f elf32 "$ENTRY_SRC" -o "$ENTRY_OBJ"
 
 # Compile and link C kernel (entry.o must come first so _start sits at 0x1000)
-gcc -m32 -ffreestanding -fno-pie -fcf-protection=none -c "$KERNEL_SRC" -o "$KERNEL_OBJ"
+gcc -m32 -ffreestanding -fno-pie -fcf-protection=none -fno-zero-initialized-in-bss -c "$KERNEL_SRC" -o "$KERNEL_OBJ"
 ld -m elf_i386 -Ttext 0x1000 --oformat binary "$ENTRY_OBJ" "$KERNEL_OBJ" -o "$KERNEL_BIN"
 
 # Create 1.44MB floppy image and write bootloader (sector 1) + kernel (sector 2+)
